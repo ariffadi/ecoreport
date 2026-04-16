@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title>EcoReport</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f4f4;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        button {
+            padding: 10px;
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+
+        .btn-upload {
+            background: green;
+        }
+
+        .btn-delete {
+            background: red;
+            margin-top: 5px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        td,
+        th {
+            padding: 10px;
+            border: 1px solid #ddd;
+            text-align: center;
+        }
+
+        img {
+            border-radius: 5px;
+        }
+
+        select {
+            padding: 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>🌍 EcoReport Dashboard</h1>
+
+    <!-- 🔥 UPLOAD -->
+    <div class="card">
+        <h2>Upload Laporan</h2>
+        <input type="file" id="image" />
+        <button class="btn-upload" onclick="upload()">Upload</button>
+    </div>
+
+    <!-- 🔥 DATA -->
+    <div class="card">
+        <h2>Daftar Laporan</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Foto</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="data"></tbody>
+        </table>
+    </div>
+
+    <script>
+        const API = "http://localhost:3000"
+
+        // 🔥 LOAD DATA
+        async function loadData() {
+            const res = await fetch(API + "/reports")
+            const data = await res.json()
+
+            let html = ""
+            data.forEach(r => {
+                html += `
+                <tr>
+                    <td><img src="${API}/${r.image}" width="120"/></td>
+                    <td>${r.status}</td>
+                    <td>
+                        <!-- UPDATE -->
+                        <select onchange="update(${r.id}, this.value)">
+                            <option value="pending" ${r.status === 'pending' ? 'selected' : ''}>pending</option>
+                            <option value="diproses" ${r.status === 'diproses' ? 'selected' : ''}>diproses</option>
+                            <option value="selesai" ${r.status === 'selesai' ? 'selected' : ''}>selesai</option>
+                        </select>
+
+                        <br/>
+
+                        <!-- DELETE -->
+                        <button class="btn-delete" onclick="hapus(${r.id})">
+                            Hapus
+                        </button>
+                    </td>
+                </tr>
+                `
+            })
+
+            document.getElementById("data").innerHTML = html
+        }
+
+        // 🔥 UPLOAD
+        async function upload() {
+            const file = document.getElementById("image").files[0]
+
+            if (!file) {
+                alert("Pilih file dulu!")
+                return
+            }
+
+            const form = new FormData()
+            form.append("image", file)
+
+            await fetch(API + "/report", {
+                method: "POST",
+                body: form
+            })
+
+            alert("Upload berhasil!")
+            loadData()
+        }
+
+        // 🔥 UPDATE STATUS
+        async function update(id, status) {
+            await fetch(API + "/report/" + id, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ status })
+            })
+
+            loadData()
+        }
+
+        // 🔥 DELETE
+        async function hapus(id) {
+            const confirmDelete = confirm("Yakin mau hapus laporan ini?")
+
+            if (!confirmDelete) return
+
+            await fetch(API + "/report/" + id, {
+                method: "DELETE"
+            })
+
+            alert("Laporan dihapus")
+            loadData()
+        }
+
+        // 🔥 INIT
+        loadData()
+    </script>
+
+</body>
+
+</html>
